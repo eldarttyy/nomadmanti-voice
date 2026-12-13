@@ -17,8 +17,11 @@ test('parsePickup reads how people say times', () => {
   assert.equal(parsePickup('7:30 PM', now), toMin('19:30'));
   assert.equal(parsePickup('7', now), toMin('19:00'));
   assert.equal(parsePickup('19:45', now), toMin('19:45'));
-  assert.throws(() => parsePickup('5:10 pm', now), /earliest/);
-  assert.throws(() => parsePickup('11:45 pm', now), /last pickup/);
+  assert.throws(() => parsePickup('5:10 pm', now), /Too early\. Pickup today is from 5:30 PM to 10:30 PM/);
+  assert.throws(() => parsePickup('11:45 pm', now), /Too late/);
+  assert.throws(() => parsePickup('midnight', now), /10:30 PM/);
+  assert.throws(() => parsePickup('12:00 AM', now), /too late/);
+  assert.equal(parsePickup('как можно скорее', now), toMin('17:30'));
   assert.throws(() => parsePickup('dinner time', now), /Could not read/);
 });
 
@@ -37,14 +40,27 @@ test('prices are in cents with Seattle tax', () => {
   assert.equal(p.total, p.subtotal + p.tax);
 });
 
-test('tools: add, merge, remove, and refuse unconfirmed orders', async () => {
+test('tools: add, merge, remove', async () => {
   const ctx = createCallContext();
   await runTool('add_to_order', { item_id: 'manti', quantity: 1, options: { drink: 'Black tea' } }, ctx);
   await runTool('add_to_order', { item_id: 'manti', quantity: 2, options: { drink: 'black tea' } }, ctx);
   assert.equal(ctx.cart.length, 1);
   assert.equal(ctx.cart[0].qty, 3);
-  const refused = await runTool('place_order', { customer_name: 'Aibek', pickup_time: 'asap', caller_confirmed: false }, ctx);
-  assert.match(refused.error, /yes/);
   await runTool('remove_from_order', { item_id: 'manti', quantity: 3 }, ctx);
   assert.equal(ctx.cart.length, 0);
+});
+
+test('place_order needs a read-back the caller answered, for the current order', async () => {
+  process.env.NM_NOW = '2027-01-12T02:00:00Z'; // Mon 6:00 PM in Seattle
+  const ctx = createCallContext();
+  ctx.turn = 1;
+  await runTool('add_to_order', { item_id: 'manti', quantity: 1, options: { drink: 'Black tea' } }, ctx);
+  assert.match((await runTool('place_order', {}, ctx)).error, /confirm_order first/);
+  const rb = await runTool('confirm_order', { customer_name: 'Aibek', pickup_time: '7 pm' }, ctx);
+  assert.equal(rb.read_back.pickup, '7:00 PM');
+  assert.match((await runTool('place_order', {}, ctx)).error, /not answered/); // same turn as the read-back
+  ctx.turn = 2;
+  await runTool('add_to_order', { item_id: 'pilaf', quantity: 1, options: { drink: 'tea' } }, ctx);
+  assert.match((await runTool('place_order', {}, ctx)).error, /changed/);
+  delete process.env.NM_NOW;
 });

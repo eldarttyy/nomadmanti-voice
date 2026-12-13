@@ -40,7 +40,9 @@ function voiceTwiml(params) {
     <ConversationRelay${attrs({
       url: relayUrl,
       welcomeGreeting: greetingFor(getCaller(params.From)),
-      language: 'en-US',
+      ...(CONFIG.transcriptionLanguage === 'multi'
+        ? { ttsLanguage: 'en-US', transcriptionLanguage: 'multi', transcriptionProvider: 'Deepgram', speechModel: 'nova-3-general' }
+        : { language: CONFIG.transcriptionLanguage }),
       ttsProvider: voice.ttsProvider,
       voice: voice.en,
       interruptible: 'any',

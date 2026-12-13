@@ -66,11 +66,23 @@ Gotchas:
   and the exact `PUBLIC_URL`). `TWILIO_VALIDATE=0` turns that off for local curl tests only.
 
 ## Measured so far (text mode, gemini-2.5-flash, thinking off)
-- First words in **~0.8–1.3 s** for plain answers and single tool calls; **2.5–4 s** when a turn needs a
-  tool call and then a reply (two model round trips). One turn with five tool calls took 8 s.
-- Full flows worked: order → read-back → confirm → SMS; returning caller greeted by name and offered
-  "the usual"; Russian switch; catering → transfer.
-- Try `LLM_PROVIDER=groq` for speed, and `GEMINI_MODEL=gemini-2.5-flash-lite`.
+See "Eval" below. Fourth run, Dec 12: **18/18 passed**; first words median 1.0 s, p90 1.4 s, max 2.5 s.
+First run: 15/18, plus problems only visible by reading the transcripts (below).
+
+What the eval caught and what was changed (Dec 12):
+- **Orders placed without a yes**: the model read the order back, got the name and time, and placed it.
+  Now code-enforced: `confirm_order` produces the read-back, `place_order` refuses until the caller has
+  spoken since it, and again if the order changed.
+- **"В плове орехов нет"** to a nut-allergy caller. Prompt rule: never claim a dish is free of anything;
+  offer staff.
+- **"I'll transfer you" without transferring.** Code now transfers whenever a reply promises it.
+- Russian quality: switching between "записал" and "записала" (now a fixed female persona, `PERSONA_GENDER`), Kyrgyz
+  letters and caller spellings in Russian replies ("гүйрү"), "800 NE 65th St" read inside Russian, a
+  whole reply in Kyrgyz, an invented "orders until ten" instead of checking the time.
+- ~15 s stalls on Gemini's free tier: 6 s request timeout + one retry, and a "Секунду." / "One moment."
+  filler whenever the first words take over 2.5 s (0.9 s after a tool call).
+- Groq's free tier (8,000 tokens/min) can't carry a call: one turn is 2–4k tokens. Default Groq model is
+  now `openai/gpt-oss-120b` (Llama 3.3 70B was retired), for a paid Groq key.
 
 ## Before the demo: check against Twilio's current docs (Jan 7 build session)
 Written from memory of the ConversationRelay API; verify on a real call:
@@ -79,14 +91,24 @@ Written from memory of the ConversationRelay API; verify on a real call:
 - `language` message switching mid-call; `end` with `handoffData` reaching `/handoff` as `HandoffData`.
 - WebSocket upgrade signature (Twilio signs it too; `/relay` doesn't check it yet).
 
-### Kyrgyz
-Not wired into the call. Check whether ConversationRelay's providers have Kyrgyz (`ky-KG`) speech; if not,
-Kyrgyz callers get Russian (the prompt already does that). Real Kyrgyz would mean Media Streams with your
-own speech-to-text and Meta MMS-TTS (`kir`), a bigger build.
+### Languages (from Twilio's docs, Dec 2026)
+- The line runs **auto-detect transcription** (`transcriptionLanguage="multi"`, Deepgram `nova-3-general`).
+  With a fixed language, a caller who starts in another one "usually won't be heard" (Twilio's words).
+  Each utterance arrives tagged (`prompt.lang`); the relay follows it, and every reply token carries
+  `lang`, so the reply is spoken in that language. `TRANSCRIPTION_LANGUAGE=en-US` goes back to fixed mode.
+- **Russian**: fully supported (default ElevenLabs voice; Google `ru-RU-Chirp3-HD-*`, Amazon `Maxim`/`Tatyana`).
+- **Kyrgyz**: Twilio has **no Kyrgyz voice and no Kyrgyz transcription**. The agent understands Kyrgyz
+  text and answers in Russian, which is how most Bishkek callers already mix. What Deepgram makes of
+  spoken Kyrgyz has to be tried on a real call. Real Kyrgyz speech would need Media Streams + own STT/TTS.
+
+### Eval: scripted calls against the real model
+`node --env-file=.env scripts/eval.js [id-prefix…]` runs `eval/scenarios.js`: 18 calls in Russian,
+Kyrgyz, mixed Kyrgyz-Russian and English→Russian, some written like raw speech recognition. Each is graded
+(dishes, drinks, pickup time, transfer, reply language, must/must-not-say) with a fixed clock and a
+throwaway store, and the full transcripts go to `eval/results/` for reading.
 
 ## Known gaps / next
 - Ending/transfer waits a guessed time for speech to finish (`speechMs` in relay.js).
-- Filler while tools run ("one sec, let me add that") to hide the 2–4 s tool turns.
 - Staff dashboard (today's phone orders) on Vercel; a call summary into caller memory.
 - `data/store.json` is single-process; move to SQLite before real traffic.
 - Allergy questions only go as far as the menu descriptions; everything else is transferred.

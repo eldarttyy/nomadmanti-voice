@@ -38,8 +38,8 @@ export const fmtTime = (min) => {
   return `${h % 12 || 12}:${String(min % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
-/** The restaurant's local date, weekday (0 = Sunday) and minutes since midnight. */
-export function restaurantNow(date = new Date()) {
+/** The restaurant's local date, weekday (0 = Sunday) and minutes since midnight. NM_NOW fakes the clock (tests). */
+export function restaurantNow(date = process.env.NM_NOW ? new Date(process.env.NM_NOW) : new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: ORDER.timezone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -68,18 +68,21 @@ export function pickupWindow(now = restaurantNow()) {
 export function parsePickup(input, now = restaurantNow()) {
   const win = pickupWindow(now);
   if (win.closed) throw new Error(win.closed);
+  const window = ` Pickup today is from ${fmtTime(win.earliest)} to ${fmtTime(win.latest)}.`;
   const s = String(input ?? '').trim().toLowerCase();
-  if (!s || /^(asap|now|soon|earliest)/.test(s)) return win.earliest;
+  if (!s || /^(asap|now|soon|earliest|как можно|сейчас|сразу|азыр)/.test(s)) return win.earliest;
+  if (/midnight|полноч|түн ортосу/.test(s)) throw new Error(`Midnight is too late.${window}`);
+  if (/^noon|^полдень/.test(s)) return parsePickup('12:00 pm', now);
   const m = s.match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?$/);
-  if (!m) throw new Error(`Could not read the pickup time "${input}". Ask for a time like 7:30 PM.`);
+  if (!m) throw new Error(`Could not read the pickup time "${input}"; pass a clock time like "7:30 PM".${window}`);
   let h = Number(m[1]);
   const min = Number(m[2] || 0);
   if (m[3]?.startsWith('p') && h < 12) h += 12;
-  else if (m[3]?.startsWith('a') && h === 12) h = 0;
+  else if (m[3]?.startsWith('a') && h === 12) throw new Error(`Midnight is too late.${window}`);
   else if (!m[3] && h < 11) h += 12;
   const t = h * 60 + min;
-  if (t < win.earliest) throw new Error(`Too early: the earliest pickup is ${fmtTime(win.earliest)}.`);
-  if (t > win.latest) throw new Error(`Too late: the last pickup today is ${fmtTime(win.latest)}.`);
+  if (t < win.earliest) throw new Error(`Too early.${window}`);
+  if (t > win.latest) throw new Error(`Too late.${window}`);
   return t;
 }
 

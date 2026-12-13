@@ -15,8 +15,9 @@ const PROVIDERS = {
   groq: {
     baseURL: 'https://api.groq.com/openai/v1',
     apiKey: env.GROQ_API_KEY,
-    model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    extra: {},
+    model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    // gpt-oss reasons before answering; "low" keeps that short for a phone call.
+    extra: (env.GROQ_MODEL || 'openai/gpt-oss-120b').includes('gpt-oss') ? { reasoning_effort: env.GROQ_REASONING || 'low' } : {},
   },
 };
 
@@ -26,5 +27,7 @@ if (!p) throw new Error(`LLM_PROVIDER must be one of: ${Object.keys(PROVIDERS).j
 if (!p.apiKey) throw new Error(`Set ${PROVIDER.toUpperCase()}_API_KEY in .env`);
 
 export const MODEL = p.model;
-export const llm = new OpenAI({ baseURL: p.baseURL, apiKey: p.apiKey });
+export const llm = new OpenAI({ baseURL: p.baseURL, apiKey: p.apiKey, maxRetries: Number(env.LLM_MAX_RETRIES ?? 1),
+  // A stuck request is worse than a retry on a phone call.
+  timeout: Number(env.LLM_TIMEOUT_MS ?? 6000) });
 export const EXTRA_PARAMS = p.extra;

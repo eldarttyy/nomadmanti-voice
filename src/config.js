@@ -8,7 +8,7 @@ export const CONFIG = {
   port: Number(env.PORT || 8830),
   publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),
   restaurantDir: path.resolve(ROOT, env.RESTAURANT_DIR || 'restaurant'),
-  dataFile: path.join(ROOT, 'data', 'store.json'),
+  dataFile: path.resolve(ROOT, env.DATA_FILE || 'data/store.json'),
   staffPhone: env.STAFF_PHONE || '+14255186966',
   kitchenSms: env.KITCHEN_SMS || null,
   twilio: {
@@ -17,6 +17,9 @@ export const CONFIG = {
     number: env.TWILIO_NUMBER || '',
     validate: env.TWILIO_VALIDATE !== '0',
   },
+  // "multi": Deepgram detects the language of every utterance (the docs warn that with a fixed
+  // language a caller who starts in another one "usually won't be heard"). Or a fixed code, e.g. en-US.
+  transcriptionLanguage: env.TRANSCRIPTION_LANGUAGE || 'multi',
   voice: {
     ttsProvider: env.TTS_PROVIDER || '',
     en: env.VOICE_EN || '',
@@ -25,8 +28,8 @@ export const CONFIG = {
   },
 };
 
-// Languages the agent can switch to. ConversationRelay codes; Kyrgyz is not wired into the call
-// yet (see README, "Kyrgyz"), so for now the agent answers Kyrgyz speakers in Russian.
+// Languages the agent can speak. ConversationRelay codes. Twilio has no Kyrgyz voice and no Kyrgyz
+// transcription (checked Dec 2026), so the agent answers Kyrgyz speakers in Russian.
 export const LANGUAGES = {
   en: { code: 'en-US', name: 'English' },
   ru: { code: 'ru-RU', name: 'Russian' },
