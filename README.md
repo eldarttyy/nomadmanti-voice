@@ -44,8 +44,10 @@ npm start                   # the server Twilio calls, on 127.0.0.1:8830
 ```
 
 ### Put it on a real phone number
-1. **Twilio account** → buy a US number (redeem the hackathon's $25 code). Copy Account SID, Auth Token
-   and the number into `.env`.
+1. **Twilio account**: free trial accounts **don't include ConversationRelay**. Request the hackathon's
+   promo code (the Jan 7 build session page on Luma says $15; aggregator sites said $25) through the
+   "credit request form" linked from twilio.devpost.com, allow up to 3 business days, upgrade the account,
+   then buy a US number. Copy Account SID, Auth Token and the number into `.env`.
 2. **Public URL**: Twilio needs https + wss to this machine. Tailscale Funnel (port 10000 is already used
    by another service here, 443 is free):
    ```bash
@@ -56,8 +58,6 @@ npm start                   # the server Twilio calls, on 127.0.0.1:8830
 4. Call it.
 
 Gotchas:
-- **Trial accounts** play a trial notice and only call/text **verified** numbers. Upgrade (the $25 code)
-  before letting anyone else call.
 - **SMS from a US 10-digit number to US phones needs A2P 10DLC registration**, which takes days.
   Start it early, or use a toll-free number (toll-free verification), or demo with dry-run SMS.
 - `/voice` and `/handoff` reject requests without a valid `X-Twilio-Signature` (needs `TWILIO_AUTH_TOKEN`
