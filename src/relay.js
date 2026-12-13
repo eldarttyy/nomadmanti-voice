@@ -1,0 +1,70 @@
+// One ConversationRelay WebSocket = one phone call. Twilio does speech-to-text and
+// text-to-speech; this side only ever sees and sends text.
+//
+// Twilio → us: setup | prompt | interrupt | dtmf | error
+// us → Twilio: text (streamed tokens) | language | end
+
+import { startCall } from './call.js';
+import { LANGUAGES } from './config.js';
+
+// Rough time for TTS to finish a reply before we hang up or transfer (Twilio would cut it off).
+const speechMs = (text) => Math.min(1500 + text.length * 70, 12000);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function handleRelay(ws) {
+  let call = null;
+  let ending = null;
+  let turn = Promise.resolve();
+  const send = (msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
+  const log = (...a) => console.log(`[call ${call?.ctx.callSid?.slice(-6) ?? '------'}]`, ...a);
+
+  async function runTurn(text) {
+    if (!call || ending) return;
+    log('caller:', text);
+    let reply = '';
+    try {
+      reply = await call.agent.respond(text, (token) => send({ type: 'text', token, last: false }));
+    } catch (err) {
+      log('agent error:', err.message);
+      reply = 'Sorry, I\'m having trouble. Let me connect you to the restaurant.';
+      send({ type: 'text', token: reply, last: false });
+      ending ??= { reason: `agent error: ${err.message}`, handoff: true };
+    }
+    send({ type: 'text', token: '', last: true });
+    log('agent:', reply);
+    if (ending) {
+      await sleep(speechMs(reply));
+      send({ type: 'end', handoffData: JSON.stringify(ending) });
+    }
+  }
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    switch (msg.type) {
+      case 'setup':
+        call = startCall({ phone: msg.from, callSid: msg.callSid });
+        call.ctx.onLanguage = (lang) => send({ type: 'language', ttsLanguage: LANGUAGES[lang].code, transcriptionLanguage: LANGUAGES[lang].code });
+        call.ctx.onEnd = (info) => { ending ??= info; };
+        log(`setup from ${msg.from}${call.ctx.caller ? ' (returning)' : ''}`);
+        break;
+      case 'prompt':
+        turn = turn.then(() => runTurn(msg.voicePrompt));
+        break;
+      case 'dtmf':
+        turn = turn.then(() => runTurn(`(caller pressed ${msg.digit} on the keypad)`));
+        break;
+      case 'interrupt':
+        call?.agent.interrupt(msg.utteranceUntilInterrupt || '');
+        break;
+      case 'error':
+        log('twilio error:', msg.description);
+        break;
+    }
+  });
+
+  ws.on('close', () => {
+    call?.agent.interrupt('');
+    log('closed', call?.ctx.placed ? `order ${call.ctx.placed}` : 'no order');
+  });
+}

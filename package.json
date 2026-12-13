@@ -1,0 +1,17 @@
+{
+  "name": "nomadmanti-voice",
+  "private": true,
+  "type": "module",
+  "description": "Phone host for Nomad Manti: takes pickup orders and answers questions over Twilio ConversationRelay.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "chat": "node --env-file=.env scripts/chat.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "openai": "^4.77.0",
+    "twilio": "^5.4.0",
+    "ws": "^8.18.0"
+  }
+}
