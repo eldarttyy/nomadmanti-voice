@@ -45,10 +45,11 @@ npm start                   # the server Twilio calls, on 127.0.0.1:8830
 ```
 
 ### Put it on a real phone number
-1. **Twilio account**: free trial accounts **don't include ConversationRelay**. Request the hackathon's
-   promo code (the Jan 7 build session page on Luma says $15; aggregator sites said $25) through the
-   "credit request form" linked from twilio.devpost.com, allow up to 3 business days, upgrade the account,
-   then buy a US number. Copy Account SID, Auth Token and the number into `.env`.
+1. **Twilio account**: free trials don't include ConversationRelay. Request the **$25 promo code** at
+   https://forms.gle/ovVrkQKSnznaJCSC8 (one per entrant, by Jan 22, 2027 12:00 PM PT, about 3 business
+   days, none sent Dec 23 – Jan 4; the code expires Jan 25, 5 PM PT). Redeem: Console → Billing → Add more
+   funds → Redeem promo code. Charges beyond the code are yours. Then buy a US number and copy Account SID,
+   Auth Token and the number into `.env`.
 2. **Public URL**: Twilio needs https + wss to this machine. Tailscale Funnel (port 10000 is already used
    by another service here, 443 is free):
    ```bash
