@@ -7,7 +7,7 @@ const env = process.env;
 export const CONFIG = {
   port: Number(env.PORT || 8830),
   publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),
-  restaurantDir: path.resolve(ROOT, env.RESTAURANT_DIR || '../NomadRestourant'),
+  restaurantDir: path.resolve(ROOT, env.RESTAURANT_DIR || 'restaurant'),
   dataFile: path.join(ROOT, 'data', 'store.json'),
   staffPhone: env.STAFF_PHONE || '+14255186966',
   kitchenSms: env.KITCHEN_SMS || null,

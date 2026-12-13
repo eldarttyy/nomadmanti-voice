@@ -1,13 +1,15 @@
 {
   "name": "nomadmanti-voice",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Phone host for Nomad Manti: takes pickup orders and answers questions over Twilio ConversationRelay.",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node --env-file=.env src/server.js",
     "chat": "node --env-file=.env scripts/chat.js",
-    "test": "node --test"
+    "test": "node --test",
+    "sync-menu": "cp ../NomadRestourant/js/menu-data.js ../NomadRestourant/js/site-config.js restaurant/ && git diff --stat restaurant/"
   },
   "dependencies": {
     "openai": "^4.77.0",

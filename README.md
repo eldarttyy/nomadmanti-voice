@@ -14,7 +14,7 @@ caller ⇄ Twilio number ⇄ ConversationRelay (Twilio: speech-to-text, text-to-
                               ▼
           src/server.js ── src/relay.js ── src/agent.js ⇄ Gemini / Groq (OpenAI-compatible, streamed)
                                                │ tools (src/tools.js)
-                     menu + prices ◀── ../NomadRestourant/js/menu-data.js, site-config.js
+                     menu + prices ◀── restaurant/menu-data.js, site-config.js
                      orders, callers ── data/store.json
                      SMS ── Twilio Messaging (kitchen + caller)
                      transfer ── <Connect action=/handoff> → <Dial> staff phone
@@ -28,7 +28,8 @@ caller ⇄ Twilio number ⇄ ConversationRelay (Twilio: speech-to-text, text-to-
 | `src/agent.js` | LLM loop: stream reply, run tool calls, repeat; handles barge-in so history = what was heard |
 | `src/tools.js` | `add_to_order`, `remove_from_order`, `review_order`, `place_order`, `switch_language`, `transfer_to_staff`, `end_call` |
 | `src/prompt.js` | System prompt (phone style, rules, live pickup window, menu, returning-caller info) + greeting |
-| `src/restaurant.js` | Menu, hours, pickup times, prices — **imported from the website's own files**, one price list |
+| `src/restaurant.js` | Menu, hours, pickup times, prices, read from `restaurant/` |
+| `restaurant/` | Copies of the website's `js/menu-data.js` and `js/site-config.js` (same format). After a price change on the site, `npm run sync-menu` |
 | `src/llm.js` | Gemini or Groq via the OpenAI SDK (`LLM_PROVIDER`) |
 | `src/store.js`, `src/sms.js` | JSON-file store; SMS (prints instead of sending when Twilio isn't configured) |
 | `scripts/chat.js` | **Talk to the agent by typing**, no phone needed |
@@ -89,3 +90,7 @@ own speech-to-text and Meta MMS-TTS (`kir`), a bigger build.
 - `data/store.json` is single-process; move to SQLite before real traffic.
 - Allergy questions only go as far as the menu descriptions; everything else is transferred.
 - Translations and phrasing should be checked by a native speaker; confirm hours/tax with the owner.
+
+## License
+Code: MIT (see `LICENSE`). The menu, prices and restaurant details in `restaurant/` belong to Nomad Manti
+and are included as demo data with the owner's knowledge; they are not covered by the MIT license.

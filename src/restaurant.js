@@ -1,12 +1,13 @@
 // The restaurant as the agent sees it: menu, hours, pickup rules, prices.
-// Menu and order settings are imported from the website's own files, the same ones its
-// order page and Stripe backend use, so there is a single price list.
+// Menu and order settings come from restaurant/: copies of the website's js/menu-data.js and
+// js/site-config.js (same format its order page and Stripe backend use). `npm run sync-menu`
+// refreshes them after a price change.
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CONFIG } from './config.js';
 
-const load = (file) => import(pathToFileURL(path.join(CONFIG.restaurantDir, 'js', file)).href);
+const load = (file) => import(pathToFileURL(path.join(CONFIG.restaurantDir, file)).href);
 const { MENU, OPTION_GROUPS } = await load('menu-data.js');
 const { ORDER, LINKS } = await load('site-config.js');
 
