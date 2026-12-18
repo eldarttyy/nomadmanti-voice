@@ -84,12 +84,19 @@ What the eval caught and what was changed (Dec 12):
 - Groq's free tier (8,000 tokens/min) can't carry a call: one turn is 2–4k tokens. Default Groq model is
   now `openai/gpt-oss-120b` (Llama 3.3 70B was retired), for a paid Groq key.
 
-## Before the demo: check against Twilio's current docs (Jan 7 build session)
-Written from memory of the ConversationRelay API; verify on a real call:
-- `interruptible="any"`, `dtmfDetection="true"` attribute values; `<Language>` children; the default
-  TTS/STT providers and which voices sound good in English / Russian / Spanish (`TTS_PROVIDER`, `VOICE_*`).
-- `language` message switching mid-call; `end` with `handoffData` reaching `/handoff` as `HandoffData`.
-- WebSocket upgrade signature (Twilio signs it too; `/relay` doesn't check it yet).
+## Before the demo: checked against Twilio's docs (Dec 17, 2026)
+Verified in the ConversationRelay TwiML and WebSocket references:
+- `interruptible="any"` and `dtmfDetection="true"` are valid values; `<Language code voice>` children are valid.
+- `transcriptionLanguage="multi"` needs `transcriptionProvider="Deepgram"` (set). In that mode each prompt's
+  `lang` is a bare tag (`"ru"`, not `"ru-RU"`); `relay.js` maps it to `ru-RU`, which has a `<Language>` entry.
+  A reply `lang` with no TTS settings would fail with error 64106, so every language we speak has one.
+- `lang` counts only on the **first** token of a reply (later tokens are ignored), which matches how the relay sends it.
+- `{type:"end", handoffData:"<json string>"}` reaches the `<Connect action>` URL as `HandoffData`.
+- A bad provider/voice pair means ConversationRelay never connects (error 64101 at `/handoff`). Change one voice at a time.
+- `reportInputDuringAgentSpeech` now defaults to `none`; barge-in still works through `interruptible`.
+
+Still only checkable on a real call: how the voices sound, what Deepgram makes of spoken Kyrgyz, and the
+WebSocket upgrade signature (`/relay` doesn't check it yet).
 
 ### Languages (from Twilio's docs, Dec 2026)
 - The line runs **auto-detect transcription** (`transcriptionLanguage="multi"`, Deepgram `nova-3-general`).
